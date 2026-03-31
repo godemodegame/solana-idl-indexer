@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Transaction {
+  id          String              @id @default(cuid())
+  programId   String
+  signature   String              @unique
+  slot        BigInt
+  blockTime   BigInt?
+  success     Boolean
+  fee         BigInt?
+  rawMessage  Json
+  rawMeta     Json?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  instructions Instruction[]
+  signers      TransactionSigner[]
+
+  @@index([programId])
+  @@index([slot])
+  @@map("transactions")
+}
+
+model Instruction {
+  id               String      @id @default(cuid())
+  transactionId    String
+  programId        String
+  instructionIndex Int
+  name             String?
+  accounts         Json?
+  args             Json?
+  rawData          String?
+  isDecoded        Boolean     @default(false)
+  createdAt        DateTime    @default(now())
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([programId])
+  @@index([name])
+  @@map("instructions")
+}
+
+model TransactionSigner {
+  id            String      @id @default(cuid())
+  transactionId String
+  signer        String
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([signer])
+  @@unique([transactionId, signer])
+  @@map("transaction_signers")
+}
